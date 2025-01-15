@@ -47,7 +47,7 @@ if (!File.Exists(ilcPath)) {
     return 1;
 }
 
-if (OperatingSystem.IsLinux()) {
+if (!OperatingSystem.IsWindows()) {
     File.SetUnixFileMode(ilcPath, File.GetUnixFileMode(ilcPath) | UnixFileMode.UserExecute);
 }
 
