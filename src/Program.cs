@@ -3,7 +3,13 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using ILC;
 
-var dotnetVer = RuntimeInformation.FrameworkDescription[5..];
+// The ilc version normally matches the runtime of the SDK used in the current directory, but it
+// can be overridden with the wrapper's only option of its own. Everything else is passed to ilc.
+args = ExtractVersionOverride(args, out string? versionOverride);
+
+var dotnetVer = versionOverride ?? SdkRuntimeVersion.Resolve();
+if (dotnetVer == null)
+    return 1;
 
 var selfDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
 var pkgDir = Path.Combine(selfDir, "pkg", dotnetVer);
@@ -52,3 +58,28 @@ if (!OperatingSystem.IsWindows()) {
 }
 
 return InvocationForwarder.Run(ilcPath, args);
+
+// Removes '--ilc-version <version>' (or '--ilc-version=<version>') from the arguments.
+static string[] ExtractVersionOverride(string[] args, out string? version)
+{
+    const string option = "--ilc-version";
+
+    version = null;
+    var remaining = new List<string>(args.Length);
+
+    for (int i = 0; i < args.Length; i++) {
+        if (args[i].StartsWith(option + "=", StringComparison.Ordinal)) {
+            version = args[i][(option.Length + 1)..];
+            continue;
+        }
+
+        if (args[i] == option && i + 1 < args.Length) {
+            version = args[++i];
+            continue;
+        }
+
+        remaining.Add(args[i]);
+    }
+
+    return remaining.ToArray();
+}
